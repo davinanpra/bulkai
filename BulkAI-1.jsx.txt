@@ -1,0 +1,936 @@
+import { useState, useEffect, useRef } from "react";
+
+// ============================================================
+// CONSTANTS & DATA
+// ============================================================
+const COLORS = {
+  bg: "#0a0a0a",
+  surface: "#111111",
+  surfaceEl: "#1a1a1a",
+  border: "#222222",
+  accent: "#c8f559",
+  accentDim: "#a8d43a",
+  text: "#f0f0f0",
+  textMuted: "#666666",
+  textSub: "#999999",
+  red: "#ff4444",
+  orange: "#ff8c42",
+  blue: "#4a90e2",
+};
+
+const WORKOUT_TEMPLATES = {
+  upper: [
+    { name: "Push-up", sets: 3, reps: "10-15", duration: "20 menit", difficulty: "Mudah", emoji: "💪" },
+    { name: "Dumbbell Row", sets: 3, reps: "10-12", duration: "20 menit", difficulty: "Sedang", emoji: "🏋️" },
+    { name: "Shoulder Press", sets: 3, reps: "10-12", duration: "15 menit", difficulty: "Sedang", emoji: "🔝" },
+    { name: "Bicep Curl", sets: 3, reps: "12-15", duration: "15 menit", difficulty: "Mudah", emoji: "💪" },
+  ],
+  lower: [
+    { name: "Squat", sets: 3, reps: "12-15", duration: "20 menit", difficulty: "Sedang", emoji: "🦵" },
+    { name: "Lunges", sets: 3, reps: "10/kaki", duration: "15 menit", difficulty: "Mudah", emoji: "🚶" },
+    { name: "Calf Raise", sets: 3, reps: "15-20", duration: "10 menit", difficulty: "Mudah", emoji: "🦶" },
+    { name: "Glute Bridge", sets: 3, reps: "15", duration: "10 menit", difficulty: "Mudah", emoji: "🍑" },
+  ],
+  fullbody: [
+    { name: "Burpee", sets: 3, reps: "8-10", duration: "20 menit", difficulty: "Berat", emoji: "🔥" },
+    { name: "Mountain Climber", sets: 3, reps: "20", duration: "15 menit", difficulty: "Sedang", emoji: "⛰️" },
+    { name: "Plank", sets: 3, reps: "30-60 detik", duration: "10 menit", difficulty: "Sedang", emoji: "🧱" },
+    { name: "Jump Squat", sets: 3, reps: "10-12", duration: "15 menit", difficulty: "Berat", emoji: "⬆️" },
+  ],
+  rest: [
+    { name: "Stretching", sets: 1, reps: "10 menit", duration: "10 menit", difficulty: "Mudah", emoji: "🧘" },
+    { name: "Foam Rolling", sets: 1, reps: "10 menit", duration: "10 menit", difficulty: "Mudah", emoji: "🟫" },
+    { name: "Jalan Santai", sets: 1, reps: "20-30 menit", duration: "30 menit", difficulty: "Mudah", emoji: "🚶" },
+  ],
+};
+
+const MEAL_TEMPLATES = [
+  { time: "07:00", name: "Sarapan", foods: "Oatmeal + 3 Telur + Susu", cal: 550, protein: 35, carbs: 60, fat: 15 },
+  { time: "10:00", name: "Snack Pagi", foods: "Pisang + Roti Gandum", cal: 280, protein: 8, carbs: 55, fat: 4 },
+  { time: "13:00", name: "Makan Siang", foods: "Nasi + Ayam + Sayur", cal: 680, protein: 45, carbs: 75, fat: 18 },
+  { time: "16:00", name: "Pre-Workout", foods: "Susu + Oat Bar", cal: 320, protein: 15, carbs: 45, fat: 8 },
+  { time: "19:30", name: "Makan Malam", foods: "Nasi + Ikan + Tempe", cal: 620, protein: 42, carbs: 65, fat: 16 },
+  { time: "21:00", name: "Susu Malam", foods: "Susu Full Cream", cal: 200, protein: 10, carbs: 15, fat: 9 },
+];
+
+const DAILY_CHECKLIST = [
+  { id: "water", icon: "💧", label: "Minum 8 gelas air", xp: 10 },
+  { id: "workout", icon: "🏋️", label: "Selesaikan workout", xp: 30 },
+  { id: "meal", icon: "🍽️", label: "Makan tepat waktu", xp: 20 },
+  { id: "sleep", icon: "😴", label: "Tidur 7-8 jam", xp: 20 },
+  { id: "protein", icon: "🥩", label: "Capai target protein", xp: 25 },
+  { id: "stretch", icon: "🧘", label: "Stretching 10 menit", xp: 15 },
+];
+
+const WEIGHT_DATA = [
+  { week: "W1", weight: 58.0 }, { week: "W2", weight: 58.5 },
+  { week: "W3", weight: 59.1 }, { week: "W4", weight: 59.8 },
+  { week: "W5", weight: 60.2 }, { week: "W6", weight: 60.9 },
+  { week: "W7", weight: 61.4 }, { week: "W8", weight: 62.0 },
+];
+
+const CALORIE_DATA = [
+  { day: "Sen", cal: 2450 }, { day: "Sel", cal: 2600 }, { day: "Rab", cal: 2380 },
+  { day: "Kam", cal: 2700 }, { day: "Jum", cal: 2520 }, { day: "Sab", cal: 2800 }, { day: "Min", cal: 2450 },
+];
+
+const BADGES = [
+  { id: "first_workout", icon: "🏆", label: "First Blood", desc: "Workout pertama selesai", earned: true },
+  { id: "week_streak", icon: "🔥", label: "Week Warrior", desc: "7 hari streak berturut", earned: true },
+  { id: "protein_god", icon: "💪", label: "Protein God", desc: "Target protein 5 hari berturut", earned: false },
+  { id: "early_bird", icon: "🌅", label: "Early Bird", desc: "Workout sebelum jam 7 pagi", earned: false },
+  { id: "clean_bulk", icon: "✨", label: "Clean Bulker", desc: "30 hari clean bulking", earned: false },
+];
+
+const MOTIVASI = [
+  "💪 Setiap set yang berat hari ini adalah otot baru besok.",
+  "🔥 Disiplin mengalahkan motivasi. Tetap konsisten!",
+  "🏆 Progress bukan tentang sempurna, tapi tentang tidak berhenti.",
+  "⚡ Tubuhmu berubah di gym, tapi dibentuk di dapur.",
+  "🌱 Bulking bukan sprint, ini marathon. Sabar dan nikmati prosesnya.",
+];
+
+// ============================================================
+// CLAUDE AI HELPER
+// ============================================================
+async function askClaude(messages, systemPrompt) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages,
+    }),
+  });
+  const data = await res.json();
+  return data.content?.map(b => b.text || "").join("") || "Maaf, terjadi error.";
+}
+
+// ============================================================
+// MINI COMPONENTS
+// ============================================================
+function GlowDot({ color = COLORS.accent }) {
+  return (
+    <span style={{
+      display: "inline-block", width: 8, height: 8, borderRadius: "50%",
+      background: color, boxShadow: `0 0 8px ${color}`, flexShrink: 0,
+    }} />
+  );
+}
+
+function Badge({ children, color = COLORS.accent, style = {} }) {
+  return (
+    <span style={{
+      padding: "2px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700,
+      background: color + "22", color, border: `1px solid ${color}44`, ...style,
+    }}>{children}</span>
+  );
+}
+
+function Card({ children, style = {}, onClick }) {
+  return (
+    <div onClick={onClick} style={{
+      background: COLORS.surface, border: `1px solid ${COLORS.border}`,
+      borderRadius: 16, padding: 20, cursor: onClick ? "pointer" : "default",
+      transition: "all 0.2s", ...style,
+    }}>{children}</div>
+  );
+}
+
+function ProgressBar({ value, max = 100, color = COLORS.accent, height = 6 }) {
+  const pct = Math.min((value / max) * 100, 100);
+  return (
+    <div style={{ background: COLORS.surfaceEl, borderRadius: 99, height, overflow: "hidden" }}>
+      <div style={{
+        width: `${pct}%`, height: "100%", background: color,
+        borderRadius: 99, transition: "width 0.6s ease",
+        boxShadow: `0 0 8px ${color}88`,
+      }} />
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value, sub, color = COLORS.accent }) {
+  return (
+    <Card style={{ flex: 1, minWidth: 140 }}>
+      <div style={{ fontSize: 22, marginBottom: 6 }}>{icon}</div>
+      <div style={{ fontSize: 22, fontWeight: 800, color, fontFamily: "monospace" }}>{value}</div>
+      <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>{label}</div>
+      {sub && <div style={{ fontSize: 11, color: COLORS.textSub, marginTop: 4 }}>{sub}</div>}
+    </Card>
+  );
+}
+
+function MiniChart({ data, keyX, keyY, color = COLORS.accent, height = 80 }) {
+  if (!data?.length) return null;
+  const vals = data.map(d => d[keyY]);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const range = max - min || 1;
+  const w = 300; const h = height;
+  const pts = data.map((d, i) => {
+    const x = (i / (data.length - 1)) * (w - 20) + 10;
+    const y = h - 10 - ((d[keyY] - min) / range) * (h - 20);
+    return `${x},${y}`;
+  });
+  const pathD = pts.map((p, i) => (i === 0 ? `M ${p}` : `L ${p}`)).join(" ");
+  const areaD = `${pathD} L ${pts[pts.length-1].split(",")[0]},${h} L ${pts[0].split(",")[0]},${h} Z`;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height }}>
+      <defs>
+        <linearGradient id={`grad-${color}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={areaD} fill={`url(#grad-${color})`} />
+      <path d={pathD} stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {data.map((d, i) => {
+        const [x, y] = pts[i].split(",");
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r="3" fill={color} />
+            <text x={x} y={h} textAnchor="middle" fill={COLORS.textMuted} fontSize="9">{d[keyX]}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function BarChart({ data, keyX, keyY, color = COLORS.accent, height = 80 }) {
+  if (!data?.length) return null;
+  const vals = data.map(d => d[keyY]);
+  const max = Math.max(...vals);
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height, padding: "0 4px" }}>
+      {data.map((d, i) => (
+        <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+          <div style={{
+            width: "100%", background: color + "33", borderRadius: "4px 4px 0 0",
+            height: `${(d[keyY] / max) * (height - 20)}px`,
+            border: `1px solid ${color}55`, position: "relative",
+          }}>
+            <div style={{
+              position: "absolute", bottom: 0, left: 0, right: 0,
+              background: color, borderRadius: "4px 4px 0 0",
+              height: i === data.length - 1 ? "100%" : "100%", opacity: i === data.length - 1 ? 1 : 0.6,
+              boxShadow: i === data.length - 1 ? `0 0 10px ${color}88` : "none",
+            }} />
+          </div>
+          <span style={{ fontSize: 9, color: COLORS.textMuted }}>{d[keyX]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ============================================================
+// PAGES
+// ============================================================
+
+// DASHBOARD
+function Dashboard({ checklist, setChecklist, goals }) {
+  const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
+  const todayMotivasi = MOTIVASI[new Date().getDay() % MOTIVASI.length];
+  const done = checklist.filter(c => c.done).length;
+  const pct = Math.round((done / checklist.length) * 100);
+  const totalXP = checklist.filter(c => c.done).reduce((sum, c) => sum + c.xp, 0);
+  const todayMeals = MEAL_TEMPLATES.slice(0, 3);
+  const todayCal = todayMeals.reduce((s, m) => s + m.cal, 0);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Header */}
+      <div style={{ background: `linear-gradient(135deg, ${COLORS.accent}15 0%, transparent 60%)`, border: `1px solid ${COLORS.accent}33`, borderRadius: 20, padding: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <div style={{ fontSize: 12, color: COLORS.textMuted, textTransform: "uppercase", letterSpacing: 2 }}>{today}</div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: COLORS.text, marginTop: 4, lineHeight: 1.2 }}>Hai, Bro! 💪</div>
+            <div style={{ fontSize: 13, color: COLORS.textSub, marginTop: 6 }}>Siap untuk latihan hari ini?</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: 28, fontWeight: 900, color: COLORS.accent }}>{pct}%</div>
+            <div style={{ fontSize: 11, color: COLORS.textMuted }}>Target selesai</div>
+          </div>
+        </div>
+        <div style={{ marginTop: 16 }}>
+          <ProgressBar value={done} max={checklist.length} />
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
+            <span style={{ fontSize: 11, color: COLORS.textMuted }}>{done}/{checklist.length} aktivitas selesai</span>
+            <span style={{ fontSize: 11, color: COLORS.accent, fontWeight: 700 }}>+{totalXP} XP</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Quote AI */}
+      <Card style={{ borderLeft: `3px solid ${COLORS.accent}`, background: COLORS.surfaceEl }}>
+        <div style={{ fontSize: 11, color: COLORS.accent, fontWeight: 700, marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>💬 Motivasi Hari Ini</div>
+        <div style={{ fontSize: 14, color: COLORS.text, lineHeight: 1.6 }}>{todayMotivasi}</div>
+      </Card>
+
+      {/* Stats Row */}
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <StatCard icon="⚖️" label="Berat Sekarang" value="62.0 kg" sub={`Target: ${goals.targetWeight} kg`} />
+        <StatCard icon="🔥" label="Kalori Hari Ini" value={`${todayCal}`} sub={`Target: ${goals.targetCal} kcal`} color={COLORS.orange} />
+        <StatCard icon="🏃" label="Streak" value="12 🔥" sub="Hari berturut" color={COLORS.blue} />
+      </div>
+
+      {/* Today Workout */}
+      <Card>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <div style={{ fontWeight: 800, fontSize: 15 }}>🏋️ Workout Hari Ini</div>
+          <Badge>Upper Body</Badge>
+        </div>
+        {WORKOUT_TEMPLATES.upper.slice(0, 3).map((w, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: i < 2 ? `1px solid ${COLORS.border}` : "none" }}>
+            <span style={{ fontSize: 20 }}>{w.emoji}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{w.name}</div>
+              <div style={{ fontSize: 12, color: COLORS.textMuted }}>{w.sets} set × {w.reps}</div>
+            </div>
+            <Badge color={w.difficulty === "Mudah" ? COLORS.accent : COLORS.orange}>{w.difficulty}</Badge>
+          </div>
+        ))}
+      </Card>
+
+      {/* Today Meals */}
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 14 }}>🍽️ Jadwal Makan Hari Ini</div>
+        {todayMeals.map((m, i) => (
+          <div key={i} style={{ display: "flex", gap: 12, padding: "8px 0", borderBottom: i < todayMeals.length - 1 ? `1px solid ${COLORS.border}` : "none" }}>
+            <div style={{ fontSize: 12, color: COLORS.accent, fontFamily: "monospace", fontWeight: 700, minWidth: 40 }}>{m.time}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>{m.name}</div>
+              <div style={{ fontSize: 11, color: COLORS.textMuted }}>{m.foods}</div>
+            </div>
+            <div style={{ fontSize: 12, color: COLORS.orange, fontWeight: 700 }}>{m.cal} cal</div>
+          </div>
+        ))}
+      </Card>
+
+      {/* Checklist */}
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 14 }}>✅ Checklist Harian</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {checklist.map((item) => (
+            <div key={item.id} onClick={() => setChecklist(prev => prev.map(c => c.id === item.id ? { ...c, done: !c.done } : c))}
+              style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 12, cursor: "pointer", background: item.done ? COLORS.accent + "11" : COLORS.surfaceEl, border: `1px solid ${item.done ? COLORS.accent + "44" : COLORS.border}`, transition: "all 0.2s" }}>
+              <div style={{ width: 22, height: 22, borderRadius: 6, border: `2px solid ${item.done ? COLORS.accent : COLORS.border}`, background: item.done ? COLORS.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.2s" }}>
+                {item.done && <span style={{ color: "#000", fontSize: 12, fontWeight: 900 }}>✓</span>}
+              </div>
+              <span style={{ fontSize: 18 }}>{item.icon}</span>
+              <span style={{ flex: 1, fontSize: 13, color: item.done ? COLORS.textMuted : COLORS.text, textDecoration: item.done ? "line-through" : "none" }}>{item.label}</span>
+              <span style={{ fontSize: 11, color: COLORS.accent, fontWeight: 700 }}>+{item.xp}XP</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// WORKOUT PLANNER
+function WorkoutPlanner() {
+  const [activeTab, setActiveTab] = useState("upper");
+  const [completed, setCompleted] = useState({});
+  const tabs = [
+    { id: "upper", label: "Upper", icon: "💪" },
+    { id: "lower", label: "Lower", icon: "🦵" },
+    { id: "fullbody", label: "Full Body", icon: "🔥" },
+    { id: "rest", label: "Rest Day", icon: "🧘" },
+  ];
+  const workouts = WORKOUT_TEMPLATES[activeTab];
+  const doneCount = workouts.filter((_, i) => completed[`${activeTab}-${i}`]).length;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>Workout Planner 🏋️</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Template workout untuk bulking ringan pemula</div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 8, background: COLORS.surfaceEl, padding: 4, borderRadius: 12 }}>
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setActiveTab(t.id)}
+            style={{ flex: 1, padding: "8px 4px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 11, fontWeight: 700, transition: "all 0.2s", background: activeTab === t.id ? COLORS.accent : "transparent", color: activeTab === t.id ? "#000" : COLORS.textMuted }}>
+            {t.icon}<br />{t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Progress */}
+      <Card style={{ background: `linear-gradient(135deg, ${COLORS.accent}15, transparent)` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>Progress Sesi Ini</span>
+          <span style={{ fontSize: 13, color: COLORS.accent, fontWeight: 700 }}>{doneCount}/{workouts.length}</span>
+        </div>
+        <ProgressBar value={doneCount} max={workouts.length} />
+      </Card>
+
+      {/* Workout List */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {workouts.map((w, i) => {
+          const key = `${activeTab}-${i}`;
+          const done = completed[key];
+          return (
+            <Card key={i} style={{ border: `1px solid ${done ? COLORS.accent + "55" : COLORS.border}`, background: done ? COLORS.accent + "08" : COLORS.surface }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                <div style={{ fontSize: 28 }}>{w.emoji}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: done ? COLORS.textMuted : COLORS.text, textDecoration: done ? "line-through" : "none" }}>{w.name}</div>
+                    <Badge color={w.difficulty === "Mudah" ? COLORS.accent : w.difficulty === "Sedang" ? COLORS.orange : COLORS.red}>{w.difficulty}</Badge>
+                  </div>
+                  <div style={{ display: "flex", gap: 16, marginTop: 8, flexWrap: "wrap" }}>
+                    <div style={{ fontSize: 12, color: COLORS.textSub }}><span style={{ color: COLORS.accent, fontWeight: 700 }}>{w.sets}</span> Set</div>
+                    <div style={{ fontSize: 12, color: COLORS.textSub }}><span style={{ color: COLORS.accent, fontWeight: 700 }}>{w.reps}</span> Reps</div>
+                    <div style={{ fontSize: 12, color: COLORS.textSub }}>⏱ {w.duration}</div>
+                  </div>
+                  <button onClick={() => setCompleted(prev => ({ ...prev, [key]: !prev[key] }))}
+                    style={{ marginTop: 12, padding: "8px 16px", borderRadius: 8, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12, background: done ? COLORS.surfaceEl : COLORS.accent, color: done ? COLORS.textMuted : "#000", transition: "all 0.2s" }}>
+                    {done ? "✓ Selesai" : "Tandai Selesai"}
+                  </button>
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {doneCount === workouts.length && workouts.length > 0 && (
+        <Card style={{ textAlign: "center", background: `linear-gradient(135deg, ${COLORS.accent}22, ${COLORS.accent}08)`, border: `1px solid ${COLORS.accent}` }}>
+          <div style={{ fontSize: 40 }}>🏆</div>
+          <div style={{ fontSize: 18, fontWeight: 900, color: COLORS.accent, marginTop: 8 }}>WORKOUT SELESAI!</div>
+          <div style={{ fontSize: 13, color: COLORS.textSub, marginTop: 4 }}>Kerja bagus! Istirahat dan makan protein. 💪</div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// MEAL PLANNER
+function MealPlanner({ goals }) {
+  const [meals, setMeals] = useState(MEAL_TEMPLATES);
+  const [eatenIdx, setEatenIdx] = useState([]);
+  const totalCal = meals.reduce((s, m) => s + m.cal, 0);
+  const totalProtein = meals.reduce((s, m) => s + m.protein, 0);
+  const totalCarbs = meals.reduce((s, m) => s + m.carbs, 0);
+  const totalFat = meals.reduce((s, m) => s + m.fat, 0);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>Meal Planner 🍽️</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Jadwal makan untuk mendukung bulking optimal</div>
+      </div>
+
+      {/* Macro Summary */}
+      <Card style={{ background: `linear-gradient(135deg, ${COLORS.orange}15, transparent)` }}>
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: COLORS.orange }}>📊 Makro Hari Ini</div>
+        <div style={{ display: "flex", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
+          {[
+            { label: "Kalori", val: totalCal, unit: "kcal", target: goals.targetCal, color: COLORS.orange },
+            { label: "Protein", val: totalProtein, unit: "g", target: goals.targetProtein, color: COLORS.accent },
+            { label: "Karbo", val: totalCarbs, unit: "g", target: 300, color: COLORS.blue },
+            { label: "Lemak", val: totalFat, unit: "g", target: 80, color: "#ff6b6b" },
+          ].map(m => (
+            <div key={m.label} style={{ flex: 1, minWidth: 80, textAlign: "center" }}>
+              <div style={{ fontSize: 18, fontWeight: 900, color: m.color }}>{m.val}<span style={{ fontSize: 11, fontWeight: 400 }}>{m.unit}</span></div>
+              <div style={{ fontSize: 10, color: COLORS.textMuted }}>{m.label}</div>
+              <div style={{ marginTop: 4 }}><ProgressBar value={m.val} max={m.target} color={m.color} height={4} /></div>
+              <div style={{ fontSize: 9, color: COLORS.textMuted, marginTop: 2 }}>{Math.round((m.val/m.target)*100)}%</div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Meal List */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {meals.map((m, i) => {
+          const eaten = eatenIdx.includes(i);
+          return (
+            <Card key={i} style={{ border: `1px solid ${eaten ? COLORS.accent + "55" : COLORS.border}` }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <div style={{ minWidth: 48, textAlign: "center" }}>
+                  <div style={{ fontSize: 12, color: COLORS.accent, fontFamily: "monospace", fontWeight: 700 }}>{m.time}</div>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ fontSize: 14, fontWeight: 800 }}>{m.name}</div>
+                    <span style={{ fontSize: 13, color: COLORS.orange, fontWeight: 700 }}>{m.cal} kcal</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 4 }}>{m.foods}</div>
+                  <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+                    <span style={{ fontSize: 11, color: COLORS.accent }}>P: {m.protein}g</span>
+                    <span style={{ fontSize: 11, color: COLORS.blue }}>K: {m.carbs}g</span>
+                    <span style={{ fontSize: 11, color: "#ff6b6b" }}>L: {m.fat}g</span>
+                  </div>
+                </div>
+                <div onClick={() => setEatenIdx(prev => eaten ? prev.filter(x => x !== i) : [...prev, i])}
+                  style={{ width: 28, height: 28, borderRadius: 8, border: `2px solid ${eaten ? COLORS.accent : COLORS.border}`, background: eaten ? COLORS.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, marginTop: 2, transition: "all 0.2s" }}>
+                  {eaten && <span style={{ color: "#000", fontWeight: 900, fontSize: 14 }}>✓</span>}
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// AI ASSISTANT
+function AIAssistant() {
+  const [messages, setMessages] = useState([
+    { role: "assistant", content: "Halo! Saya adalah AI Nutrition & Fitness Assistant kamu. 🤖💪\n\nCeritakan apa yang kamu makan hari ini, atau tanyakan apa saja tentang bulking, nutrisi, dan workout. Saya siap bantu!" }
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const SYSTEM = `Kamu adalah AI Personal Trainer dan Nutrition Assistant yang ahli dalam bulking dan fitness. Kamu berbicara dalam bahasa Indonesia yang ramah, santai, dan memotivasi.
+
+Tugas kamu:
+1. Analisis makanan yang disebutkan pengguna
+2. Estimasi nilai nutrisi (kalori, protein, karbo, lemak) secara sederhana
+3. Beri penilaian apakah makanan tersebut bagus/kurang untuk clean bulking
+4. Beri saran spesifik apa yang perlu ditambah/dikurangi
+5. Rekomendasikan alternatif makanan yang lebih baik untuk bulking
+6. Beri tips workout ringan jika ditanya
+
+Format respons:
+- Gunakan emoji yang relevan
+- Berikan poin-poin yang jelas dan mudah dipahami
+- Jangan terlalu panjang, fokus dan langsung ke inti
+- Selalu motivasi pengguna di akhir
+
+Target nutrisi harian untuk bulking pemula:
+- Kalori: 2500-3000 kcal
+- Protein: 120-150g
+- Karbohidrat: 300-350g  
+- Lemak: 60-80g`;
+
+  const send = async () => {
+    if (!input.trim() || loading) return;
+    const userMsg = { role: "user", content: input };
+    const newMsgs = [...messages, userMsg];
+    setMessages(newMsgs);
+    setInput("");
+    setLoading(true);
+    try {
+      const reply = await askClaude(
+        newMsgs.map(m => ({ role: m.role, content: m.content })),
+        SYSTEM
+      );
+      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "Maaf, terjadi error. Coba lagi ya! 🙏" }]);
+    }
+    setLoading(false);
+  };
+
+  const QUICK = ["Analisis makanan saya hari ini", "Tips clean bulking pemula", "Rekomendasi makanan murah protein tinggi", "Workout upper body untuk pemula"];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 0, height: "100%" }}>
+      <div style={{ padding: "0 0 16px" }}>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>AI Assistant 🤖</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Personal trainer + nutrition coach berbasis AI</div>
+      </div>
+
+      {/* Quick prompts */}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+        {QUICK.map((q, i) => (
+          <button key={i} onClick={() => setInput(q)}
+            style={{ padding: "6px 12px", borderRadius: 20, border: `1px solid ${COLORS.accent}44`, background: COLORS.accent + "11", color: COLORS.accent, fontSize: 11, cursor: "pointer", fontWeight: 600 }}>
+            {q}
+          </button>
+        ))}
+      </div>
+
+      {/* Chat */}
+      <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, minHeight: 300, maxHeight: 450, paddingRight: 4 }}>
+        {messages.map((m, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
+            {m.role === "assistant" && (
+              <div style={{ width: 32, height: 32, borderRadius: 10, background: COLORS.accent + "22", border: `1px solid ${COLORS.accent}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0, marginRight: 8 }}>🤖</div>
+            )}
+            <div style={{
+              maxWidth: "78%", padding: "12px 16px", borderRadius: m.role === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+              background: m.role === "user" ? COLORS.accent : COLORS.surfaceEl,
+              color: m.role === "user" ? "#000" : COLORS.text,
+              fontSize: 13, lineHeight: 1.7,
+              border: m.role === "assistant" ? `1px solid ${COLORS.border}` : "none",
+              whiteSpace: "pre-wrap",
+            }}>{m.content}</div>
+          </div>
+        ))}
+        {loading && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ width: 32, height: 32, borderRadius: 10, background: COLORS.accent + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🤖</div>
+            <div style={{ padding: "12px 16px", background: COLORS.surfaceEl, borderRadius: "18px 18px 18px 4px", border: `1px solid ${COLORS.border}` }}>
+              <div style={{ display: "flex", gap: 4 }}>
+                {[0, 1, 2].map(j => (
+                  <div key={j} style={{ width: 6, height: 6, borderRadius: "50%", background: COLORS.accent, animation: `pulse ${0.8 + j * 0.2}s infinite`, opacity: 0.7 }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <div style={{ display: "flex", gap: 8, marginTop: 16, padding: "16px 0 0", borderTop: `1px solid ${COLORS.border}` }}>
+        <input value={input} onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && !e.shiftKey && send()}
+          placeholder="Ceritakan makanan atau tanya apapun..."
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 12, border: `1px solid ${COLORS.border}`, background: COLORS.surfaceEl, color: COLORS.text, fontSize: 13, outline: "none" }} />
+        <button onClick={send} disabled={loading || !input.trim()}
+          style={{ padding: "12px 18px", borderRadius: 12, border: "none", background: input.trim() ? COLORS.accent : COLORS.surfaceEl, color: input.trim() ? "#000" : COLORS.textMuted, cursor: input.trim() ? "pointer" : "default", fontWeight: 700, fontSize: 16, transition: "all 0.2s" }}>
+          ↑
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// DAILY JOURNAL
+function DailyJournal() {
+  const [journal, setJournal] = useState({ food: "", workout: "", mood: "😊", sleep: "", weight: "", notes: "" });
+  const [aiEval, setAiEval] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const moods = ["😴", "😔", "😐", "😊", "🔥"];
+
+  const analyze = async () => {
+    setLoading(true);
+    setAiEval("");
+    const prompt = `Analisis jurnal harian fitness berikut dan berikan evaluasi lengkap dalam bahasa Indonesia:
+
+Makanan hari ini: ${journal.food || "Tidak diisi"}
+Workout: ${journal.workout || "Tidak diisi"}
+Mood: ${journal.mood}
+Jam tidur: ${journal.sleep || "Tidak diisi"} jam
+Berat badan: ${journal.weight || "Tidak diisi"} kg
+Catatan: ${journal.notes || "Tidak ada"}
+
+Berikan:
+1. Evaluasi nutrisi hari ini
+2. Evaluasi workout
+3. Hal yang perlu diperbaiki
+4. Tips untuk besok
+5. Motivasi singkat
+
+Format dengan poin-poin jelas menggunakan emoji.`;
+
+    try {
+      const res = await askClaude([{ role: "user", content: prompt }],
+        "Kamu adalah AI fitness coach yang ramah dan memotivasi. Berikan evaluasi jurnal harian fitness dalam bahasa Indonesia yang jelas dan actionable.");
+      setAiEval(res);
+    } catch {
+      setAiEval("Maaf, gagal menganalisis. Coba lagi! 🙏");
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>Daily Journal 📓</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Catat aktivitas harianmu, AI akan evaluasi</div>
+      </div>
+
+      <Card>
+        <div style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, marginBottom: 12, textTransform: "uppercase", letterSpacing: 1 }}>Makanan Hari Ini</div>
+        <textarea value={journal.food} onChange={e => setJournal(p => ({ ...p, food: e.target.value }))}
+          placeholder="Ceritakan semua yang kamu makan hari ini... (contoh: sarapan oatmeal + telur, makan siang nasi ayam, snack pisang)"
+          style={{ width: "100%", minHeight: 80, background: COLORS.surfaceEl, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: 12, color: COLORS.text, fontSize: 13, resize: "vertical", outline: "none", fontFamily: "inherit", boxSizing: "border-box", lineHeight: 1.6 }} />
+      </Card>
+
+      <Card>
+        <div style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, marginBottom: 12, textTransform: "uppercase", letterSpacing: 1 }}>Workout Yang Dilakukan</div>
+        <textarea value={journal.workout} onChange={e => setJournal(p => ({ ...p, workout: e.target.value }))}
+          placeholder="Workout apa yang kamu lakukan? (contoh: push-up 3x15, squat 3x12, atau rest day)"
+          style={{ width: "100%", minHeight: 70, background: COLORS.surfaceEl, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: 12, color: COLORS.text, fontSize: 13, resize: "vertical", outline: "none", fontFamily: "inherit", boxSizing: "border-box", lineHeight: 1.6 }} />
+      </Card>
+
+      <div style={{ display: "flex", gap: 12 }}>
+        <Card style={{ flex: 1 }}>
+          <div style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, marginBottom: 10 }}>Mood</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {moods.map(m => (
+              <button key={m} onClick={() => setJournal(p => ({ ...p, mood: m }))}
+                style={{ fontSize: 22, background: journal.mood === m ? COLORS.accent + "33" : "transparent", border: `2px solid ${journal.mood === m ? COLORS.accent : "transparent"}`, borderRadius: 10, padding: 4, cursor: "pointer" }}>
+                {m}
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Card style={{ flex: 1 }}>
+          <div style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, marginBottom: 10 }}>Tidur (jam)</div>
+          <input type="number" value={journal.sleep} onChange={e => setJournal(p => ({ ...p, sleep: e.target.value }))}
+            placeholder="7.5" min="0" max="12" step="0.5"
+            style={{ width: "100%", background: COLORS.surfaceEl, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.text, fontSize: 16, outline: "none", fontWeight: 700, boxSizing: "border-box" }} />
+          <div style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, marginTop: 10, marginBottom: 6 }}>Berat (kg)</div>
+          <input type="number" value={journal.weight} onChange={e => setJournal(p => ({ ...p, weight: e.target.value }))}
+            placeholder="62.0" step="0.1"
+            style={{ width: "100%", background: COLORS.surfaceEl, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.text, fontSize: 16, outline: "none", fontWeight: 700, boxSizing: "border-box" }} />
+        </Card>
+      </div>
+
+      <button onClick={analyze} disabled={loading}
+        style={{ padding: "14px", borderRadius: 14, border: "none", background: loading ? COLORS.surfaceEl : `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.accentDim})`, color: loading ? COLORS.textMuted : "#000", fontSize: 14, fontWeight: 800, cursor: loading ? "default" : "pointer", letterSpacing: 0.5, transition: "all 0.2s" }}>
+        {loading ? "🤖 AI sedang menganalisis..." : "🤖 Analisis dengan AI"}
+      </button>
+
+      {aiEval && (
+        <Card style={{ borderLeft: `3px solid ${COLORS.accent}`, background: COLORS.surfaceEl }}>
+          <div style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, marginBottom: 10, textTransform: "uppercase", letterSpacing: 1 }}>✨ Evaluasi AI</div>
+          <div style={{ fontSize: 13, color: COLORS.text, lineHeight: 1.8, whiteSpace: "pre-wrap" }}>{aiEval}</div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// PROGRESS
+function Progress() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>Progress Tracker 📈</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Pantau perkembanganmu dari waktu ke waktu</div>
+      </div>
+
+      {/* Stats */}
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <StatCard icon="⚖️" label="Kenaikan BB" value="+4.0 kg" sub="Selama 8 minggu" color={COLORS.accent} />
+        <StatCard icon="🔥" label="Streak Terbaik" value="18 hari" sub="Rekor personal" color={COLORS.orange} />
+        <StatCard icon="💪" label="Total Workout" value="47x" sub="Sesi selesai" color={COLORS.blue} />
+      </div>
+
+      {/* Weight Chart */}
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>📊 Grafik Berat Badan</div>
+        <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>Progres 8 minggu terakhir</div>
+        <MiniChart data={WEIGHT_DATA} keyX="week" keyY="weight" color={COLORS.accent} height={100} />
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+          <span style={{ fontSize: 12, color: COLORS.textMuted }}>Awal: 58.0 kg</span>
+          <span style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700 }}>Sekarang: 62.0 kg</span>
+        </div>
+      </Card>
+
+      {/* Calorie Chart */}
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>🔥 Kalori Masuk Minggu Ini</div>
+        <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>Target: 2700 kcal/hari</div>
+        <BarChart data={CALORIE_DATA} keyX="day" keyY="cal" color={COLORS.orange} height={90} />
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
+          <span style={{ fontSize: 12, color: COLORS.textMuted }}>Rata-rata: 2557 kcal</span>
+          <span style={{ fontSize: 12, color: COLORS.orange, fontWeight: 700 }}>Target: 2700 kcal</span>
+        </div>
+      </Card>
+
+      {/* Badges */}
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 14 }}>🏅 Badge Pencapaian</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {BADGES.map(b => (
+            <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 12, background: b.earned ? COLORS.accent + "11" : COLORS.surfaceEl, border: `1px solid ${b.earned ? COLORS.accent + "44" : COLORS.border}`, opacity: b.earned ? 1 : 0.5 }}>
+              <span style={{ fontSize: 26 }}>{b.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: b.earned ? COLORS.text : COLORS.textMuted }}>{b.label}</div>
+                <div style={{ fontSize: 11, color: COLORS.textMuted }}>{b.desc}</div>
+              </div>
+              {b.earned && <Badge>Earned ✓</Badge>}
+              {!b.earned && <Badge color={COLORS.textMuted}>Belum</Badge>}
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Streak Calendar */}
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 14 }}>🔥 Streak Harian</div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {Array.from({ length: 28 }, (_, i) => {
+            const active = i < 12 || [14, 16, 17, 19, 20, 22];
+            const isStreak = i < 12;
+            return (
+              <div key={i} style={{ width: 28, height: 28, borderRadius: 6, background: isStreak ? COLORS.accent : COLORS.surfaceEl, border: `1px solid ${isStreak ? COLORS.accent : COLORS.border}`, opacity: isStreak ? 1 : 0.4, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span style={{ fontSize: 10, color: isStreak ? "#000" : COLORS.textMuted, fontWeight: 700 }}>{i + 1}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ marginTop: 10, fontSize: 12, color: COLORS.accent, fontWeight: 700 }}>🔥 12 hari streak aktif!</div>
+      </Card>
+    </div>
+  );
+}
+
+// SETTINGS/PROFILE
+function Settings({ goals, setGoals }) {
+  const [saved, setSaved] = useState(false);
+
+  const save = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>Profil & Target 👤</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Atur target dan informasi profil kamu</div>
+      </div>
+
+      {/* Profile Card */}
+      <Card style={{ background: `linear-gradient(135deg, ${COLORS.accent}15, transparent)`, textAlign: "center" }}>
+        <div style={{ width: 70, height: 70, borderRadius: "50%", background: COLORS.accent + "33", border: `3px solid ${COLORS.accent}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, margin: "0 auto 12px" }}>💪</div>
+        <div style={{ fontSize: 18, fontWeight: 900 }}>BulkBro</div>
+        <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Pemula Bulking • Streak 12 hari 🔥</div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
+          <Badge>Level 4</Badge>
+          <Badge color={COLORS.orange}>820 XP</Badge>
+        </div>
+      </Card>
+
+      {/* Goals */}
+      <Card>
+        <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 14, color: COLORS.accent }}>🎯 Target Fitness</div>
+        {[
+          { label: "Berat Badan Target (kg)", key: "targetWeight", type: "number", placeholder: "65" },
+          { label: "Target Kalori Harian (kcal)", key: "targetCal", type: "number", placeholder: "2700" },
+          { label: "Target Protein Harian (g)", key: "targetProtein", type: "number", placeholder: "140" },
+          { label: "Target Workout Mingguan", key: "targetWorkout", type: "number", placeholder: "5" },
+          { label: "Deadline Target", key: "deadline", type: "date", placeholder: "" },
+        ].map(f => (
+          <div key={f.key} style={{ marginBottom: 14 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSub, marginBottom: 6, fontWeight: 600 }}>{f.label}</div>
+            <input type={f.type} value={goals[f.key] || ""} onChange={e => setGoals(p => ({ ...p, [f.key]: e.target.value }))}
+              placeholder={f.placeholder}
+              style={{ width: "100%", background: COLORS.surfaceEl, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "10px 14px", color: COLORS.text, fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+          </div>
+        ))}
+        <button onClick={save}
+          style={{ width: "100%", padding: "12px", borderRadius: 12, border: "none", background: saved ? COLORS.accent + "44" : COLORS.accent, color: saved ? COLORS.accent : "#000", fontSize: 14, fontWeight: 800, cursor: "pointer", transition: "all 0.3s" }}>
+          {saved ? "✅ Target Tersimpan!" : "Simpan Target"}
+        </button>
+      </Card>
+
+      {/* App Settings */}
+      <Card>
+        <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 14 }}>⚙️ Pengaturan Aplikasi</div>
+        {[
+          { label: "Notifikasi Workout", desc: "Pengingat jadwal latihan harian", on: true },
+          { label: "Notifikasi Makan", desc: "Pengingat waktu makan", on: true },
+          { label: "Pengingat Tidur", desc: "Alarm tidur malam", on: false },
+          { label: "Laporan Mingguan AI", desc: "Evaluasi AI setiap Minggu", on: true },
+        ].map((s, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: i < 3 ? `1px solid ${COLORS.border}` : "none" }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>{s.label}</div>
+              <div style={{ fontSize: 11, color: COLORS.textMuted }}>{s.desc}</div>
+            </div>
+            <div style={{ width: 44, height: 24, borderRadius: 12, background: s.on ? COLORS.accent : COLORS.surfaceEl, border: `2px solid ${s.on ? COLORS.accent : COLORS.border}`, position: "relative", cursor: "pointer", transition: "all 0.2s" }}>
+              <div style={{ position: "absolute", top: 2, left: s.on ? "calc(100% - 22px)" : 2, width: 16, height: 16, borderRadius: "50%", background: s.on ? "#000" : COLORS.textMuted, transition: "all 0.2s" }} />
+            </div>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+// ============================================================
+// MAIN APP
+// ============================================================
+export default function BulkAI() {
+  const [page, setPage] = useState("dashboard");
+  const [checklist, setChecklist] = useState(DAILY_CHECKLIST.map(c => ({ ...c, done: false })));
+  const [goals, setGoals] = useState({ targetWeight: 67, targetCal: 2700, targetProtein: 140, targetWorkout: 5, deadline: "2025-12-31" });
+
+  const NAV = [
+    { id: "dashboard", icon: "⊞", label: "Home" },
+    { id: "workout", icon: "🏋️", label: "Workout" },
+    { id: "meal", icon: "🍽️", label: "Makan" },
+    { id: "ai", icon: "🤖", label: "AI Chat" },
+    { id: "journal", icon: "📓", label: "Jurnal" },
+    { id: "progress", icon: "📈", label: "Progress" },
+    { id: "settings", icon: "👤", label: "Profil" },
+  ];
+
+  return (
+    <div style={{ background: COLORS.bg, minHeight: "100vh", color: COLORS.text, fontFamily: "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif", maxWidth: 480, margin: "0 auto", position: "relative" }}>
+      <style>{`
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #0a0a0a; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+        textarea { resize: vertical; }
+        input[type=number] { -moz-appearance: textfield; }
+        input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        @keyframes pulse { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
+
+      {/* Header */}
+      <div style={{ position: "sticky", top: 0, zIndex: 100, background: COLORS.bg + "ee", backdropFilter: "blur(20px)", borderBottom: `1px solid ${COLORS.border}`, padding: "16px 20px 12px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ width: 32, height: 32, borderRadius: 10, background: COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>💪</div>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 900, letterSpacing: -0.5, color: COLORS.accent }}>BULK<span style={{ color: COLORS.text }}>AI</span></div>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 20, background: COLORS.surfaceEl, border: `1px solid ${COLORS.border}` }}>
+              <GlowDot />
+              <span style={{ fontSize: 11, color: COLORS.accent, fontWeight: 700 }}>12 🔥</span>
+            </div>
+            <div style={{ width: 32, height: 32, borderRadius: 10, background: COLORS.accent + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>🔔</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: "20px 16px 100px", animation: "slideUp 0.3s ease" }}>
+        {page === "dashboard" && <Dashboard checklist={checklist} setChecklist={setChecklist} goals={goals} />}
+        {page === "workout" && <WorkoutPlanner />}
+        {page === "meal" && <MealPlanner goals={goals} />}
+        {page === "ai" && <AIAssistant />}
+        {page === "journal" && <DailyJournal />}
+        {page === "progress" && <Progress />}
+        {page === "settings" && <Settings goals={goals} setGoals={setGoals} />}
+      </div>
+
+      {/* Bottom Nav */}
+      <div style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, background: COLORS.surface + "f8", backdropFilter: "blur(20px)", borderTop: `1px solid ${COLORS.border}`, padding: "8px 4px 12px", zIndex: 100 }}>
+        <div style={{ display: "flex", justifyContent: "space-around" }}>
+          {NAV.map(n => {
+            const active = page === n.id;
+            return (
+              <button key={n.id} onClick={() => setPage(n.id)}
+                style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "6px 2px", border: "none", background: "transparent", cursor: "pointer", borderRadius: 12, transition: "all 0.15s" }}>
+                <div style={{ fontSize: 18, filter: active ? "none" : "grayscale(100%)", opacity: active ? 1 : 0.5, transition: "all 0.2s", transform: active ? "scale(1.2)" : "scale(1)" }}>{n.icon}</div>
+                <span style={{ fontSize: 9, fontWeight: active ? 800 : 500, color: active ? COLORS.accent : COLORS.textMuted, letterSpacing: 0.3 }}>{n.label}</span>
+                {active && <div style={{ width: 4, height: 4, borderRadius: "50%", background: COLORS.accent, boxShadow: `0 0 6px ${COLORS.accent}` }} />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
